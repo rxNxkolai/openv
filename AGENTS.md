@@ -338,6 +338,12 @@ network, and `static/brand.css` and `static/fonts/` are gitignored as the
 private brand layer: the server loads them after the theme when they exist. New
 pages take colours from the tokens and add none of their own.
 
+`docs/wordmark.html` is the source of the animated wordmark in the README. Its
+`draw(t)` is deterministic, so the GIF is that page stepped frame by frame.
+`docs/map3d.gif` is the demo replay captured the same way from `openv map3d`
+output. Regenerate both when the theme or the map changes, so the page a
+visitor sees first is the product as it is.
+
 The 3D map is a plain canvas with its own projection, not a 3D library. Keep it
 that way unless the scene outgrows a few hundred polygons.
 
