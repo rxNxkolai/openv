@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- The OpenV wordmark, animated. Source of docs/wordmark.gif and docs/wordmark.png.
+
+     `draw(t)` paints the frame at t seconds and is deterministic, so the GIF is
+     made by stepping t and taking a screenshot of each frame (15 a second for
+     DURATION seconds), then encoding them. Open this file in a browser to see
+     the settled frame.
+
+     Colours are the tokens in src/openv/web/static/theme.css. The published
+     GIF was rendered with Inter Tight and JetBrains Mono installed, both under
+     the SIL Open Font License. Without them the stacks fall back, as the
+     theme's do, and no font file ships with the repo. -->
+<html><head><meta charset="utf-8"><title>OpenV wordmark</title>
+<style>
+html,body{margin:0;background:#07090b}canvas{display:block}
+</style></head><body><canvas id="c" width="1280" height="360"></canvas>
+<script>
+const W = 1280, H = 360, BG = '#07090b', FG = '#dfe5ec', DIM = '#8492a3', DIMMER = '#55606e',
+      LINE = '#1a2028', LINE2 = '#2a323d', ACCENT = '#6fd6ff', GOOD = '#3ddc97';
+const c = document.getElementById('c'), g = c.getContext('2d');
+const WORD = ['/', '/', 'O', 'P', 'E', 'N', 'V'];
+const SCRAMBLE = '01<>/\\[]#=+*:;%XKVN';
+const SUB = 'SHOPPER INTELLIGENCE ON EXISTING CAMERAS';
+const DURATION = 6.0;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+// Seeded, so the same frame is the same picture every time it is rendered.
+function rnd(i){ const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+function layout(){
+  g.font = '600 118px "Inter Tight","Inter","Helvetica Neue",Arial,sans-serif';
+  const gap = 34, slashGap = -6, wordGap = 44;
+  const widths = WORD.map(ch => g.measureText(ch).width);
+  let total = 0;
+  WORD.forEach((ch, i) => { total += widths[i] + (i === 0 ? slashGap : i === 1 ? wordGap : i < WORD.length - 1 ? gap : 0); });
+  let x = (W - total) / 2; const xs = [];
+  WORD.forEach((ch, i) => { xs.push(x); x += widths[i] + (i === 0 ? slashGap : i === 1 ? wordGap : gap); });
+  return {xs, widths, left: (W - total) / 2, right: (W + total) / 2};
+}
+
+window.draw = function(t){
+  const L = layout();
+  const fadeOut = 1 - ease((t - (DURATION - 0.35)) / 0.35);
+  g.globalAlpha = 1; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+
+  // Floor grid, strongest behind the word and fading to the edges.
+  const gridIn = ease(t / 0.5) * fadeOut;
+  for (let x = 40; x < W; x += 40){
+    const k = 1 - Math.abs(x - W/2) / (W/2);
+    g.globalAlpha = gridIn * (0.25 + 0.6 * k) * (x % 200 === 0 ? 1 : 0.55);
+    g.fillStyle = LINE; g.fillRect(x, 0, 1, H);
+  }
+  for (let y = 20; y < H; y += 40){
+    g.globalAlpha = gridIn * (y % 200 === 20 ? 0.9 : 0.5);
+    g.fillStyle = LINE; g.fillRect(0, y, W, 1);
+  }
+  const vign = g.createRadialGradient(W/2, H/2, 120, W/2, H/2, 700);
+  vign.addColorStop(0, 'rgba(7,9,11,0)'); vign.addColorStop(1, 'rgba(7,9,11,0.92)');
+  g.globalAlpha = 1; g.fillStyle = vign; g.fillRect(0, 0, W, H);
+
+  // Corner ticks.
+  g.globalAlpha = gridIn; g.strokeStyle = LINE2; g.lineWidth = 1.5;
+  [[18,18,1,1],[W-18,18,-1,1],[18,H-18,1,-1],[W-18,H-18,-1,-1]].forEach(([x,y,sx,sy]) => {
+    g.beginPath(); g.moveTo(x + 16*sx, y); g.lineTo(x, y); g.lineTo(x, y + 16*sy); g.stroke();
+  });
+
+  // The scan: a line crossing left to right, resolving each letter as it passes.
+  const scanT = clamp((t - 0.35) / 1.25, 0, 1);
+  const scanX = L.left - 60 + (L.right - L.left + 270) * ease(scanT);
+  const baseline = 196;
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  WORD.forEach((ch, i) => {
+    const cx = L.xs[i] + L.widths[i] / 2;
+    const passed = scanX - cx;
+    if (passed < -30) return;
+    const settle = clamp(passed / 150, 0, 1);
+    const colour = i < 2 ? ACCENT : FG;
+    if (settle < 1){
+      // Still resolving: a monospace glyph flickering where the letter will be.
+      const step = Math.floor(t * 22);
+      const glyph = SCRAMBLE[Math.floor(rnd(i * 7.31 + step * 1.73) * SCRAMBLE.length)];
+      g.globalAlpha = (0.35 + 0.5 * settle) * fadeOut;
+      g.fillStyle = i < 2 ? ACCENT : DIM;
+      g.font = '500 92px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+      const w = g.measureText(glyph).width;
+      g.fillText(glyph, cx - w / 2, baseline - 8);
+    } else {
+      g.globalAlpha = fadeOut; g.fillStyle = colour;
+      g.font = '600 118px "Inter Tight","Inter","Helvetica Neue",Arial,sans-serif';
+      g.fillText(ch, L.xs[i], baseline);
+    }
+  });
+  if (scanT > 0 && scanT < 1 && scanX < L.right + 70){
+    const glow = g.createLinearGradient(scanX - 70, 0, scanX, 0);
+    glow.addColorStop(0, 'rgba(111,214,255,0)'); glow.addColorStop(1, 'rgba(111,214,255,0.16)');
+    g.globalAlpha = 1; g.fillStyle = glow; g.fillRect(scanX - 70, 60, 70, 180);
+    g.fillStyle = ACCENT; g.globalAlpha = 0.9; g.fillRect(scanX, 52, 1.5, 196);
+  }
+
+  // The rule under the word, drawn outward from the middle, with end ticks.
+  const ruleT = ease((t - 1.55) / 0.5);
+  const ruleY = 236, half = (L.right - L.left) / 2 + 10;
+  if (ruleT > 0){
+    g.globalAlpha = fadeOut; g.fillStyle = LINE2;
+    g.fillRect(W/2 - half * ruleT, ruleY, 2 * half * ruleT, 1.5);
+    if (ruleT > 0.98){
+      g.fillStyle = DIM;
+      g.fillRect(W/2 - half, ruleY - 5, 1.5, 11); g.fillRect(W/2 + half - 1.5, ruleY - 5, 1.5, 11);
+    }
+  }
+
+  // A tracked marker travelling along the rule: the product in one glyph.
+  const runT = clamp((t - 2.05) / (DURATION - 0.35 - 2.05), 0, 1);
+  if (t > 2.05){
+    const mx = W/2 - half + 2 * half * runT;
+    g.globalAlpha = 0.35 * fadeOut; g.fillStyle = ACCENT;
+    g.fillRect(Math.max(W/2 - half, mx - 150), ruleY, Math.min(150, mx - (W/2 - half)), 1.5);
+    g.globalAlpha = fadeOut;
+    g.beginPath(); g.moveTo(mx, ruleY - 6); g.lineTo(mx + 6, ruleY + 0.75); g.lineTo(mx, ruleY + 7.5); g.lineTo(mx - 6, ruleY + 0.75); g.closePath();
+    g.fillStyle = ACCENT; g.fill();
+  }
+
+  // The line beneath, typed out.
+  const typed = Math.floor(clamp((t - 1.75) / 0.9, 0, 1) * SUB.length);
+  if (typed > 0){
+    g.font = '400 15px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+    g.letterSpacing = '5.2px';
+    const full = g.measureText(SUB).width;
+    const x0 = W/2 - full / 2 - 12;
+    g.globalAlpha = fadeOut; g.fillStyle = GOOD;
+    g.fillRect(x0 - 6, 274, 7, 7);
+    g.fillStyle = DIM;
+    g.fillText(SUB.slice(0, typed), x0 + 14, 282);
+    if (typed < SUB.length || Math.floor(t * 2.5) % 2 === 0){
+      const w = g.measureText(SUB.slice(0, typed)).width;
+      g.fillStyle = ACCENT; g.fillRect(x0 + 14 + w + 2, 270, 8, 14);
+    }
+    g.letterSpacing = '0px';
+  }
+  g.globalAlpha = 1;
+};
+window.DURATION = DURATION;
+document.fonts.load('600 118px "Inter Tight","Inter","Helvetica Neue",Arial,sans-serif').then(() => document.fonts.load('500 92px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace')).then(() => document.fonts.load('400 15px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace')).then(() => { window.READY = true; draw(3.2); });
+</script></body></html>

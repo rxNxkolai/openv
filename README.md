@@ -1,4 +1,6 @@
-# OpenV
+<h1 align="center">
+  <img src="docs/wordmark.gif" alt="OpenV: shopper intelligence on existing cameras" width="820">
+</h1>
 
 Shopper intelligence that runs on the cameras a store already has.
 
@@ -12,9 +14,9 @@ numbers to the retailer and to the brands on that shelf.
 
 The cameras are the sensor. The store map is the retailer's. The agent is the product.
 
-![The OpenV 3D store map: fixtures as blocks coloured by finding, three camera views outlined on the floor, and fused shoppers as markers with trails](docs/map3d.png)
+![The OpenV 3D store map replaying: fixtures as blocks coloured by finding, three camera views outlined on the floor, and fused shoppers walking the store as markers with trails](docs/map3d.gif)
 
-*The 3D store map on the synthetic demo store. Three cameras are fused into one floor: each camera's view is a dashed outline, each fixture is coloured by its finding, and each marker is a shopper where the fused tracks put them. The white marker is a shopper two cameras are watching at once. Written by `openv map3d`.*
+*The 3D store map replaying the synthetic demo store at about nine times real speed. Three cameras are fused into one floor: each camera's view is a dashed outline, each fixture is coloured by its finding, and each marker is a shopper where the fused tracks put them. A white marker is a shopper two cameras are watching at once. Written by `openv map3d`. [Still frame](docs/map3d.png).*
 
 ![OpenV on the grocery sample: two shelf zones, one aisle zone, a tracked shopper reaching into the left shelf](docs/grocery-tracked.jpg)
 
@@ -795,6 +797,9 @@ Every surface uses one set of tokens in `src/openv/web/static/theme.css`: near
 black, hairline rules, uppercase micro-labels, monospace for anything that is a
 measurement, one accent for what is live, and red, amber and green kept for
 severity alone. The plan drawing writes the same values into its SVG.
+
+The animated wordmark at the top of this page is drawn by `docs/wordmark.html`
+from the same tokens.
 
 No font files ship with it. The stacks name the faces to use when they are
 installed and fall through to what the machine has. To restyle everything, put
